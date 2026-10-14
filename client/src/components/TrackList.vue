@@ -27,6 +27,7 @@ const props = defineProps({
   playTracks: { type: Array, default: null },
   hideControls: { type: Boolean, default: false },
   useTrackNumber: { type: Boolean, default: false },
+  showDiscDividers: { type: Boolean, default: false },
   sortable: { type: Boolean, default: false },
   sortBy: { type: String, default: '' },
   sortDir: { type: String, default: 'asc' },
@@ -237,7 +238,14 @@ const showAlbumValue = computed(() => props.showAlbum);
 const showLastPlayedValue = computed(() => props.showLastPlayed);
 const listContainerTag = computed(() => (props.animateList ? TransitionGroup : 'div'));
 const listContainerProps = computed(() => (props.animateList ? { name: 'track-list-item', tag: 'div' } : {}));
+const hasMultipleDiscs = computed(() => new Set(props.tracks.map((track) => track.disc || 1)).size > 1);
 const rowElements = ref([]);
+
+function startsDisc(track, index) {
+  return props.showDiscDividers
+    && hasMultipleDiscs.value
+    && (index === 0 || (props.tracks[index - 1].disc || 1) !== (track.disc || 1));
+}
 
 function setRowRef(index, element) {
   if (element) rowElements.value[index] = element;
@@ -440,6 +448,7 @@ defineExpose({ playAll, playShuffle });
             { 'drop-above': draggable && dragOverIndex === i && dragIndex !== null && dragIndex > i },
             { 'drop-below': draggable && dragOverIndex === i && dragIndex !== null && dragIndex < i },
             { 'pending-recent-track': isPrimaryPendingRecentTrack(track, i) },
+            { 'mt-7': startsDisc(track, i) },
           ]"
           :style="{
             ...(draggable ? { '--indicator': `rgb(${accentRgb})` } : {}),
@@ -459,6 +468,16 @@ defineExpose({ playAll, playShuffle });
           @drop="draggable && onDrop($event, i)"
           @dragend="draggable && onDragEnd()"
         >
+          <div
+            v-if="startsDisc(track, i)"
+            class="absolute -top-6 left-1 right-1 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500"
+            role="separator"
+            :aria-label="`Disc ${track.disc || 1}`"
+          >
+            <span>Disc {{ track.disc || 1 }}</span>
+            <span class="h-px flex-1 bg-white/[0.07]" aria-hidden="true"></span>
+          </div>
+
           <template v-if="isPrimaryPendingRecentTrack(track, i)">
             <span class="pending-recent-track__backdrop"></span>
             <span class="pending-recent-track__fill"></span>
