@@ -7,6 +7,7 @@ import { useTheme } from '../composables/useTheme.js';
 import { usePlayer } from '../composables/usePlayer.js';
 import { formatExactDuration } from '../utils/formatDuration.js';
 import CoverArt from '../components/CoverArt.vue';
+import DeferredImage from '../components/DeferredImage.vue';
 import TrackList from '../components/TrackList.vue';
 import NotFoundPage from '../components/NotFoundPage.vue';
 import Spinner from '../components/Spinner.vue';
@@ -135,7 +136,7 @@ async function onTrackUpdated() {
 </script>
 
 <template>
-  <div>
+  <div class="isolate">
     <NotFoundPage v-if="!loading && notFound" type="album" :name="albumName" />
 
     <template v-else>
@@ -188,6 +189,15 @@ async function onTrackUpdated() {
     </div>
 
     <template v-else-if="albumInfo">
+      <div v-if="albumInfo.cover" class="album-backdrop pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <DeferredImage
+          :src="api.coverUrl(albumInfo.cover)"
+          class="album-backdrop__image absolute object-cover transition-opacity duration-300"
+          loaded-class="opacity-20"
+          eager
+        />
+      </div>
+
       <!-- Album header -->
       <div class="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-6 mb-8">
         <button
@@ -277,6 +287,18 @@ async function onTrackUpdated() {
 </template>
 
 <style scoped>
+.album-backdrop {
+  mask-image: linear-gradient(black, rgb(0 0 0 / 0.45));
+}
+
+.album-backdrop__image {
+  inset: -72px;
+  width: calc(100% + 144px);
+  height: calc(100% + 144px);
+  max-width: none;
+  filter: blur(72px) brightness(0.58) saturate(1.2);
+}
+
 .release-type-badge {
   --release-badge-rgb: 244 244 245;
   display: inline-flex;
