@@ -189,17 +189,25 @@ async function onTrackUpdated() {
     </div>
 
     <template v-else-if="albumInfo">
-      <div v-if="albumInfo.cover" class="album-backdrop pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+      <div v-if="albumInfo.cover" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
         <DeferredImage
           :src="api.coverUrl(albumInfo.cover)"
           class="album-backdrop__image absolute object-cover transition-opacity duration-300"
-          loaded-class="opacity-20"
+          loaded-class="opacity-5"
           eager
         />
       </div>
 
       <!-- Album header -->
-      <div class="flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-6 mb-8">
+      <div class="relative flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-6 mb-8">
+        <div v-if="albumInfo.cover" class="album-header-backdrop pointer-events-none absolute -inset-x-4 -top-6 -bottom-8 -z-10 overflow-hidden" aria-hidden="true">
+          <DeferredImage
+            :src="api.coverUrl(albumInfo.cover)"
+            class="album-backdrop__image absolute object-cover transition-opacity duration-300"
+            loaded-class="opacity-[0.15]"
+            eager
+          />
+        </div>
         <button
           v-if="albumInfo.cover"
           :class="coverSize"
@@ -287,8 +295,11 @@ async function onTrackUpdated() {
 </template>
 
 <style scoped>
-.album-backdrop {
-  mask-image: linear-gradient(black, rgb(0 0 0 / 0.45));
+.album-header-backdrop {
+  mask-image:
+    linear-gradient(to right, transparent, black 12% 88%, transparent),
+    linear-gradient(black 55%, transparent calc(100% - 0.5rem));
+  mask-composite: intersect;
 }
 
 .album-backdrop__image {
