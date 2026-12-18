@@ -19,7 +19,10 @@ export function useKeyboardShortcuts() {
       if (state.showQueue) { toggleQueue(); return; }
     }
 
-    if (e.key === '?') { toggleShortcuts(); return; }
+    if ((e.code === 'Slash' && e.shiftKey) || e.key === '?') {
+      toggleShortcuts();
+      return;
+    }
 
     if (!state.currentTrack) return;
 

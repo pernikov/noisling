@@ -29,13 +29,11 @@ async function enterSearch(value) {
   await nextTick();
 }
 
-beforeEach(async () => {
+beforeEach(() => {
   vi.useFakeTimers();
   document.body.innerHTML = '<div id="app"></div>';
   app = createApp(GlobalSearch);
   app.mount('#app');
-  document.querySelector('[aria-label="Search"]').click();
-  await nextTick();
 });
 
 afterEach(() => {
@@ -44,7 +42,18 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+test('opens search with the physical F key when it produces a Cyrillic letter', async () => {
+  document.body.dispatchEvent(new KeyboardEvent('keydown', {
+    code: 'KeyF', key: 'ф', bubbles: true,
+  }));
+  await nextTick();
+
+  expect(document.activeElement).toBe(document.querySelector('input'));
+});
+
 test('keeps the newest results when an older search finishes last', async () => {
+  document.querySelector('[aria-label="Search"]').click();
+  await nextTick();
   const oldSearch = deferred();
   const newSearch = deferred();
   api.globalSearch.mockImplementation((query) => query === 'old' ? oldSearch.promise : newSearch.promise);
@@ -64,6 +73,8 @@ test('keeps the newest results when an older search finishes last', async () => 
 });
 
 test('does not restore results after search is closed', async () => {
+  document.querySelector('[aria-label="Search"]').click();
+  await nextTick();
   const pendingSearch = deferred();
   api.globalSearch.mockReturnValue(pendingSearch.promise);
 

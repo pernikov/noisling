@@ -57,7 +57,7 @@ function isTyping(e) {
 }
 
 function onGlobalKeydown(e) {
-  if ((e.key === 'f' || e.key === 'F') && !e.metaKey && !e.ctrlKey && !e.altKey && !isTyping(e)) {
+  if (e.code === 'KeyF' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTyping(e)) {
     e.preventDefault();
     open.value ? closeSearch() : openSearch();
   }
