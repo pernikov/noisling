@@ -1476,7 +1476,8 @@ async function toggleFullscreen() {
   }
 
   const root = document.documentElement;
-  const options = window.isSecureContext && !navigator.keyboard?.lock
+  // Firefox accepts the fullscreen keyboard lock option on plain HTTP.
+  const options = !navigator.keyboard?.lock
     ? { keyboardLock: 'browser' }
     : undefined;
   try {
