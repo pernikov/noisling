@@ -1469,13 +1469,23 @@ function stop() {
   }
 }
 
-function toggleFullscreen() {
+async function toggleFullscreen() {
   if (document.fullscreenElement) {
-    document.exitFullscreen();
+    await document.exitFullscreen().catch(() => {});
     return;
   }
 
-  document.documentElement.requestFullscreen?.();
+  const root = document.documentElement;
+  const options = window.isSecureContext && !navigator.keyboard?.lock
+    ? { keyboardLock: 'browser' }
+    : undefined;
+  try {
+    await root.requestFullscreen?.(options);
+  } catch (error) {
+    if (error.name === 'NotSupportedError' && options) {
+      await root.requestFullscreen().catch(() => {});
+    }
+  }
 }
 
 function handleVisualizerDoubleClick(event) {
@@ -1487,11 +1497,14 @@ function handleVisualizerDoubleClick(event) {
 }
 
 function handleFullscreenChange() {
-  isFullscreen.value = !!document.fullscreenElement;
+  isFullscreen.value = document.fullscreenElement === document.documentElement;
   overlayVisible.value = true;
   if (isFullscreen.value) {
+    // Chromium exposes Escape locking separately from the fullscreen request.
+    navigator.keyboard?.lock?.(['Escape']).catch(() => {});
     showTrackSplash();
   } else {
+    navigator.keyboard?.unlock?.();
     hideTrackSplash();
   }
   scheduleOverlayHide();
@@ -1700,7 +1713,8 @@ onMounted(() => {
 
 onUnmounted(() => {
   if (document.fullscreenElement === document.documentElement) {
-    document.exitFullscreen();
+    navigator.keyboard?.unlock?.();
+    document.exitFullscreen().catch(() => {});
   }
   stop();
   if (resizeFrameId) window.cancelAnimationFrame(resizeFrameId);

@@ -10,7 +10,9 @@ const props = defineProps({
 const emit = defineEmits(['close']);
 
 function onKeydown(e) {
-  if (e.key === 'Escape') emit('close');
+  if (!props.show || e.key !== 'Escape' || e.defaultPrevented || e.repeat) return;
+  e.preventDefault();
+  emit('close');
 }
 
 watch(() => props.show, (val) => {
@@ -35,6 +37,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKeydown));
               : 'items-start justify-center pt-[calc(env(safe-area-inset-top)+4rem)] pb-[calc(env(safe-area-inset-bottom)+1rem)]'
             : 'items-center justify-center py-[calc(env(safe-area-inset-top)+1rem)]',
         ]"
+        @keydown="onKeydown"
         @click.self="$emit('close')"
       >
         <div

@@ -350,18 +350,18 @@ watch(
 );
 
 function onKeyDown(e) {
-  if (e.key === 'Escape' && state.showNowPlaying) {
-    e.stopPropagation();
+  if (e.key === 'Escape' && !e.defaultPrevented && !e.repeat && state.showNowPlaying) {
+    e.preventDefault();
     toggleNowPlaying();
   }
 }
 
 onMounted(() => {
-  window.addEventListener('keydown', onKeyDown, { capture: true });
+  window.addEventListener('keydown', onKeyDown);
 });
 
 onUnmounted(() => {
-  window.removeEventListener('keydown', onKeyDown, { capture: true });
+  window.removeEventListener('keydown', onKeyDown);
   resetGestureStyles();
   if (state.showNowPlaying) {
     document.body.style.overflow = '';

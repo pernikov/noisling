@@ -1,16 +1,22 @@
-import { createApp, nextTick } from 'vue';
+import { createApp, h, nextTick } from 'vue';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { useKeyboardShortcuts } from '../composables/useKeyboardShortcuts.js';
 import GlobalSearch from './GlobalSearch.vue';
 
 const api = vi.hoisted(() => ({
   globalSearch: vi.fn(),
   coverUrl: vi.fn(() => ''),
 }));
+const player = vi.hoisted(() => ({
+  state: { showVisualizer: false },
+  playAlbum: vi.fn(),
+  playNext: vi.fn(),
+  addToQueue: vi.fn(),
+  toggleVisualizer: vi.fn(),
+}));
 
 vi.mock('../composables/useApi.js', () => ({ useApi: () => api }));
-vi.mock('../composables/usePlayer.js', () => ({
-  usePlayer: () => ({ playAlbum: vi.fn(), playNext: vi.fn(), addToQueue: vi.fn() }),
-}));
+vi.mock('../composables/usePlayer.js', () => ({ usePlayer: () => player }));
 vi.mock('../composables/useToast.js', () => ({ useToast: () => ({ show: vi.fn() }) }));
 vi.mock('vue-router', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
@@ -31,13 +37,21 @@ async function enterSearch(value) {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  player.state.showVisualizer = false;
   document.body.innerHTML = '<div id="app"></div>';
-  app = createApp(GlobalSearch);
+  app = createApp({
+    setup() {
+      useKeyboardShortcuts();
+      return () => h(GlobalSearch);
+    },
+  });
   app.mount('#app');
 });
 
 afterEach(() => {
   app.unmount();
+  delete document.fullscreenElement;
+  delete document.exitFullscreen;
   vi.useRealTimers();
   vi.clearAllMocks();
 });
@@ -49,6 +63,33 @@ test('opens search with the physical F key when it produces a Cyrillic letter', 
   await nextTick();
 
   expect(document.activeElement).toBe(document.querySelector('input'));
+});
+
+test('closes search before a separate Escape press exits visualizer fullscreen', async () => {
+  player.state.showVisualizer = true;
+  document.fullscreenElement = document.documentElement;
+  document.exitFullscreen = vi.fn(async () => { document.fullscreenElement = null; });
+  document.body.dispatchEvent(new KeyboardEvent('keydown', {
+    code: 'KeyF', key: 'f', bubbles: true,
+  }));
+  await nextTick();
+
+  const escape = { code: 'Escape', key: 'Escape', bubbles: true, cancelable: true };
+  const firstPress = new KeyboardEvent('keydown', escape);
+  document.querySelector('input').dispatchEvent(firstPress);
+  await nextTick();
+  await vi.runAllTimersAsync();
+
+  expect(firstPress.defaultPrevented).toBe(true);
+  expect(document.querySelector('input')).toBeNull();
+  expect(document.exitFullscreen).not.toHaveBeenCalled();
+
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { ...escape, repeat: true }));
+  expect(document.exitFullscreen).not.toHaveBeenCalled();
+
+  document.body.dispatchEvent(new KeyboardEvent('keydown', escape));
+  expect(document.exitFullscreen).toHaveBeenCalledOnce();
+  expect(player.toggleVisualizer).not.toHaveBeenCalled();
 });
 
 test('keeps the newest results when an older search finishes last', async () => {

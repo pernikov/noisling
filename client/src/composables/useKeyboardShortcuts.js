@@ -10,10 +10,19 @@ export function useKeyboardShortcuts() {
   }
 
   function onKeyDown(e) {
+    if (e.defaultPrevented) return;
+
+    const isEscape = e.key === 'Escape';
+    if (isEscape && state.showVisualizer && document.fullscreenElement === document.documentElement) {
+      e.preventDefault();
+      if (!e.repeat) document.exitFullscreen().catch(() => {});
+      return;
+    }
+
     if (isTyping(e)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-    if (e.code === 'Escape') {
+    if (isEscape && !e.repeat) {
       if (state.showShortcuts) { toggleShortcuts(); return; }
       if (state.showVisualizer) { toggleVisualizer(); return; }
       if (state.showQueue) { toggleQueue(); return; }
